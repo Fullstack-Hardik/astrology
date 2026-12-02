@@ -9,13 +9,16 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import api from "@/lib/api";
-import { loadRazorpayScript } from "./Services";
+import { loadRazorpayScript, PaymentState } from "@/lib/razorpay";
 import { handleImageError } from "@/lib/utils";
+import { NonRefundableNotice } from "@/components/NonRefundableNotice";
 const Checkout = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { items, getSubtotal, clearCart, syncCart, updateQuantity, removeItem } = useCart();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [paymentState, setPaymentState] = useState<PaymentState>("Idle");
+  const [policyAccepted, setPolicyAccepted] = useState(false);
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -120,6 +123,7 @@ const Checkout = () => {
   };
 
   const handlePaymentSuccess = async (response: any) => {
+    setPaymentState("Verifying");
     try {
       const verifyRes = await api.post('/orders/verify-payment', {
         razorpay_order_id: response.razorpay_order_id,
@@ -128,6 +132,7 @@ const Checkout = () => {
       });
       
       if (verifyRes.data.success) {
+        setPaymentState("Success");
         toast({
           title: "Order Successful",
           description: "Thank you for your purchase. We'll send shipping details soon.",
@@ -135,10 +140,12 @@ const Checkout = () => {
         clearCart();
         navigate(`/payment-success?orderId=${verifyRes.data.data.orderId}`);
       } else {
+        setPaymentState("Failed");
         toast({ title: "Verification Failed", description: "Payment verification failed.", variant: "destructive" });
       }
     } catch (error) {
       console.error(error);
+      setPaymentState("Failed");
       toast({ title: "Error", description: "Payment verification failed.", variant: "destructive" });
     } finally {
       setIsSubmitting(false);
@@ -147,10 +154,21 @@ const Checkout = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    if (!policyAccepted) {
+      toast({
+        title: "Policy Acceptance Required",
+        description: "Please accept the Non-Refundable Policy and Terms before proceeding with payment.",
+        variant: "destructive",
+      });
+      return;
+    }
     setIsSubmitting(true);
+    setPaymentState("Creating Order");
 
     const res = await loadRazorpayScript();
     if (!res) {
+      setPaymentState("Failed");
       toast({ title: "Error", description: "Razorpay SDK failed to load. Are you online?", variant: "destructive" });
       setIsSubmitting(false);
       return;
@@ -165,6 +183,7 @@ const Checkout = () => {
         items: items.map(i => ({ productId: i.product.id || (i.product as any)._id, quantity: i.quantity, size: (i as any).size })),
         customerName: `${formData.firstName} ${formData.lastName}`.trim(),
         mobile: formData.phone,
+        policyAccepted: true,
         addressData: {
           addressLine1: formData.address,
           city: formData.city,
@@ -181,15 +200,17 @@ const Checkout = () => {
       }
 
       const { razorpayOrderId, totalAmount, key } = orderResponse.data.data;
+      setPaymentState("Opening Gateway");
 
       const options = {
         key: key || import.meta.env.VITE_RAZORPAY_KEY_ID,
-        amount: totalAmount * 100,
+        amount: Math.round(totalAmount * 100),
         currency: "INR",
         name: "Divine Wheel Of Fortune",
         description: "Product Purchase",
         order_id: razorpayOrderId,
         handler: function (response: any) {
+          setPaymentState("Processing");
           handlePaymentSuccess(response);
         },
         prefill: {
@@ -203,16 +224,32 @@ const Checkout = () => {
         modal: {
           ondismiss: function () {
             setIsSubmitting(false);
-            toast({ title: "Cancelled", description: "Payment was cancelled." });
+            setPaymentState((prev) => {
+              if (prev === "Opening Gateway" || prev === "Processing") {
+                toast({ title: "Cancelled", description: "Payment was cancelled." });
+                return "Cancelled";
+              }
+              return prev;
+            });
           }
         }
       };
 
       const paymentObject = new window.Razorpay(options);
+      paymentObject.on("payment.failed", function (response: any) {
+        setIsSubmitting(false);
+        setPaymentState("Failed");
+        toast({
+          title: "Payment Failed",
+          description: response?.error?.description || "Payment failed. Please try again.",
+          variant: "destructive",
+        });
+      });
       paymentObject.open();
 
     } catch (error: any) {
       console.error(error);
+      setPaymentState("Failed");
       toast({ title: "Error", description: error?.response?.data?.error?.message || "An error occurred while checking out.", variant: "destructive" });
       setIsSubmitting(false);
     }
@@ -456,14 +493,21 @@ const Checkout = () => {
                   />
                 </div>
 
+                <NonRefundableNotice
+                  accepted={policyAccepted}
+                  onAcceptedChange={setPolicyAccepted}
+                  id="checkout-policy-accept"
+                  disabled={isSubmitting}
+                />
+
                 <Button
                   type="submit"
                   size="lg"
-                  disabled={isSubmitting || hasUnavailableItems}
+                  disabled={isSubmitting || hasUnavailableItems || !policyAccepted}
                   className="w-full rounded-none py-6 text-sm tracking-[0.15em] uppercase btn-premium"
                 >
                   {isSubmitting ? (
-                    "Processing..."
+                    `${paymentState}...`
                   ) : (
                     <>
                       Pay Securely

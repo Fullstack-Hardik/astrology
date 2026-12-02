@@ -6,6 +6,7 @@ const { requireUser } = require('../middleware/auth.middleware');
 
 // Public route to get services for booking
 router.get('/services', bookingController.getAllServices);
+router.get('/services/:slug', bookingController.getServiceBySlug);
 
 // Creating booking order — rate limited to prevent abuse
 router.post('/create-order', requireUser, paymentLimiter, bookingController.createBookingOrder);

@@ -14,10 +14,47 @@ const razorpay = new Razorpay({
   key_secret: process.env.RAZORPAY_KEY_SECRET,
 });
 
+const slugifyServiceName = (name = '') =>
+  name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
 exports.getAllServices = async (req, res, next) => {
   try {
     const services = await Service.find({ isActive: true }).lean();
-    res.json({ success: true, data: services });
+    const enriched = services.map((s) => ({
+      ...s,
+      slug: s.slug || slugifyServiceName(s.name),
+    }));
+    res.json({ success: true, data: enriched });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.getServiceBySlug = async (req, res, next) => {
+  try {
+    const { slug } = req.params;
+    let service = await Service.findOne({ slug, isActive: true }).lean();
+    if (!service && mongoose.isValidObjectId(slug)) {
+      service = await Service.findOne({ _id: slug, isActive: true }).lean();
+    }
+    if (!service) {
+      const all = await Service.find({ isActive: true }).lean();
+      service = all.find((s) => slugifyServiceName(s.name) === slug) || null;
+    }
+    if (!service) {
+      return res.status(404).json({ success: false, error: { message: 'Service not found' } });
+    }
+    res.json({
+      success: true,
+      data: {
+        ...service,
+        slug: service.slug || slugifyServiceName(service.name),
+      },
+    });
   } catch (error) {
     next(error);
   }
@@ -25,7 +62,11 @@ exports.getAllServices = async (req, res, next) => {
 
 exports.createBookingOrder = async (req, res, next) => {
   try {
-    const { customerName, mobile, email, notes, serviceId, address } = req.body;
+    const { customerName, mobile, email, notes, serviceId, address, policyAccepted } = req.body;
+    
+    if (policyAccepted !== true) {
+      throw Object.assign(new Error('You must accept the Non-Refundable Policy and Terms before proceeding with payment'), { statusCode: 400 });
+    }
     
     if (!customerName || typeof customerName !== 'string' || customerName.trim().length < 2) {
       throw Object.assign(new Error('A valid name is required'), { statusCode: 400 });
