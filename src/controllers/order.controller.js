@@ -34,7 +34,10 @@ exports.createOrder = async (req, res, next) => {
   session.startTransaction();
   
   try {
-    const { shippingAddress, items, customerName, mobile, addressData } = req.body;
+    const { shippingAddress, items, customerName, mobile, addressData, policyAccepted } = req.body;
+    if (policyAccepted !== true) {
+      throw Object.assign(new Error('You must accept the Non-Refundable Policy and Terms before proceeding with payment'), { statusCode: 400 });
+    }
     if (!shippingAddress || typeof shippingAddress !== 'string' || shippingAddress.trim().length < 5) {
       throw Object.assign(new Error('A valid shipping address is required'), { statusCode: 400 });
     }
