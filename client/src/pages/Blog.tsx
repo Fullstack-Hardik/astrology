@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { blogs as localBlogs } from "@/data/blogs";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { useQuery } from "@tanstack/react-query";
@@ -8,24 +7,11 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { optimizeImage, handleImageError } from "@/lib/utils";
 
 export default function Blog() { 
-  const { data: blogs = localBlogs, isLoading } = useQuery({
+  const { data: blogs = [], isLoading } = useQuery({
     queryKey: ['blogs'],
     queryFn: async () => {
-      try {
-        const { data } = await api.get('/blogs', { timeout: 3000 });
-        const blogsToUse = data.length > 0 ? data : localBlogs;
-        return blogsToUse.map(b => {
-          if (b.slug === 'dragon-reiki-healing-awaken-ancient-power') {
-            return { ...b, image: "/images/dragon_reiki_healing.png" };
-          }
-          if (b.slug === 'what-is-dragon-reiki') {
-            return { ...b, image: "/images/dragon_reiki_guide.png" };
-          }
-          return b;
-        });
-      } catch (error) {
-        return localBlogs;
-      }
+      const { data } = await api.get('/blogs', { timeout: 10000 });
+      return data.data || [];
     },
     staleTime: 5 * 60 * 1000,
   });

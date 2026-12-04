@@ -26,11 +26,12 @@ export function optimizeImage(url: string, _options: { width?: number; quality?:
 }
 
 /**
- * Known present services images stored statically inside the app (client/public/images/services).
- * Serving these locally avoids hitting Cloudinary bandwidth or credits.
- * Any new services uploaded later will seamlessly fall back to their Cloudinary URL.
+ * These lists document the legacy files that are still present under public/images.
+ * The database already stores the original Cloudinary URLs, so the helpers below
+ * deliberately return those URLs. This keeps catalog media off the Vercel
+ * deployment and gives Cloudinary ownership of image delivery.
  */
-const STATIC_SERVICE_IMAGES = new Set([
+const LEGACY_SERVICE_IMAGES = new Set([
   'ceprmt30uaafkrsxhjbd.webp',
   'f40jcnri8meamekeio5u.png',
   'fakmrtizrzrsjrudreax.webp',
@@ -64,14 +65,6 @@ const STATIC_SERVICE_IMAGES = new Set([
 
 export function getServiceImageUrl(url: string | undefined): string {
   if (!url) return '/images/placeholder.png';
-  
-  // Extract filename from URL (e.g. "hla8eq52b9wq8hu54mjx.webp")
-  const filename = url.split('/').pop()?.split('?')[0];
-  if (filename && STATIC_SERVICE_IMAGES.has(filename)) {
-    return `/images/services/${filename}`;
-  }
-  
-  // For any new services added later, serve their Cloudinary URL directly
   return url;
 }
 
@@ -79,7 +72,7 @@ export function getServiceImageUrl(url: string | undefined): string {
  * Known present category images stored statically inside the app (client/public/images/categories).
  * If re-uploaded or newly added later, they will fall back to their Cloudinary URL.
  */
-const STATIC_CATEGORY_IMAGES = new Set([
+const LEGACY_CATEGORY_IMAGES = new Set([
   'd0jpg1hxt0j0w7ztp9yg.webp',
   'cmjsngro5dt0aacjbosv.webp',
   'nnizlfa2mkuxrbtaeirh.webp',
@@ -93,10 +86,6 @@ const STATIC_CATEGORY_IMAGES = new Set([
 
 export function getCategoryImageUrl(url: string | undefined): string {
   if (!url) return '/images/placeholder.png';
-  const filename = url.split('/').pop()?.split('?')[0];
-  if (filename && STATIC_CATEGORY_IMAGES.has(filename)) {
-    return `/images/categories/${filename}`;
-  }
   return url;
 }
 
@@ -104,7 +93,7 @@ export function getCategoryImageUrl(url: string | undefined): string {
  * Known present product images stored statically inside the app (client/public/images/products).
  * Any newly uploaded or re-uploaded products will fall back to their Cloudinary URL.
  */
-const STATIC_PRODUCT_IMAGES = new Set([
+const LEGACY_PRODUCT_IMAGES = new Set([
   "ljb7xiytpe86eidk1fno.webp",
   "picp2eck0s75nx5sxp6s.jpg",
   "ug3qviopg8dmgbmumocl.jpg",
@@ -176,9 +165,5 @@ const STATIC_PRODUCT_IMAGES = new Set([
 
 export function getProductImageUrl(url: string | undefined): string {
   if (!url) return '/images/placeholder.png';
-  const filename = url.split('/').pop()?.split('?')[0];
-  if (filename && STATIC_PRODUCT_IMAGES.has(filename)) {
-    return `/images/products/${filename}`;
-  }
   return url;
 }

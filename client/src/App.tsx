@@ -10,11 +10,10 @@ import { GoogleOAuthProvider } from '@react-oauth/google';
 import { ErrorBoundary } from "./components/ErrorBoundary";
 
 import Index from "./pages/Index";
-import Shop from "./pages/Shop";
-import ProductPage from "./pages/ProductPage";
-import Cart from "./pages/Cart";
-import Checkout from "./pages/Checkout";
-
+const Shop = lazy(() => import("./pages/Shop"));
+const ProductPage = lazy(() => import("./pages/ProductPage"));
+const Cart = lazy(() => import("./pages/Cart"));
+const Checkout = lazy(() => import("./pages/Checkout"));
 const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
 
 const Login = lazy(() => import("./pages/Login"));
@@ -22,17 +21,17 @@ const Signup = lazy(() => import("./pages/Signup"));
 const AdminLogin = lazy(() => import("./pages/AdminLogin"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 
-import { DashboardHome } from "./pages/admin/DashboardHome";
-import { AdminUsers } from "./pages/admin/Users";
-import { AdminProducts } from "./pages/admin/Products";
-import { AdminEditProduct } from "./pages/admin/EditProduct";
-import { AdminCategories } from "./pages/admin/Categories";
-import { AdminProfile } from "./pages/admin/Profile";
-import { AdminAnnouncements } from "./pages/admin/Announcements";
-import { AdminSales } from "./pages/admin/Sales";
-import { AdminDeleted } from "./pages/admin/Deleted";
-import { AdminReports } from "./pages/admin/Reports";
-import { ServiceBookings } from "./pages/admin/ServiceBookings";
+const DashboardHome = lazy(() => import("./pages/admin/DashboardHome").then((module) => ({ default: module.DashboardHome })));
+const AdminUsers = lazy(() => import("./pages/admin/Users").then((module) => ({ default: module.AdminUsers })));
+const AdminProducts = lazy(() => import("./pages/admin/Products").then((module) => ({ default: module.AdminProducts })));
+const AdminEditProduct = lazy(() => import("./pages/admin/EditProduct").then((module) => ({ default: module.AdminEditProduct })));
+const AdminCategories = lazy(() => import("./pages/admin/Categories").then((module) => ({ default: module.AdminCategories })));
+const AdminProfile = lazy(() => import("./pages/admin/Profile").then((module) => ({ default: module.AdminProfile })));
+const AdminAnnouncements = lazy(() => import("./pages/admin/Announcements").then((module) => ({ default: module.AdminAnnouncements })));
+const AdminSales = lazy(() => import("./pages/admin/Sales").then((module) => ({ default: module.AdminSales })));
+const AdminDeleted = lazy(() => import("./pages/admin/Deleted").then((module) => ({ default: module.AdminDeleted })));
+const AdminReports = lazy(() => import("./pages/admin/Reports").then((module) => ({ default: module.AdminReports })));
+const ServiceBookings = lazy(() => import("./pages/admin/ServiceBookings").then((module) => ({ default: module.ServiceBookings })));
 
 const Profile = lazy(() => import("./pages/Profile"));
 const Contact = lazy(() => import("./pages/Contact"));

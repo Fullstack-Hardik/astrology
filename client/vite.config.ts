@@ -26,7 +26,9 @@ export default defineConfig(({ mode }) => ({
   build: {
     modulePreload: false,
     chunkSizeWarningLimit: 1000,
-    sourcemap: true,
+    // Source maps are useful locally, but publishing them makes every deploy
+    // materially larger and exposes source to public download.
+    sourcemap: false,
     target: 'esnext',
     rollupOptions: {
       output: {

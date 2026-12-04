@@ -1,5 +1,4 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { blogs as localBlogs } from "@/data/blogs";
 import { ArrowLeft, Calendar, User, Loader2 } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { useQuery } from "@tanstack/react-query";
@@ -15,20 +14,9 @@ export default function BlogPost() {
   const { data: post, isLoading, isError } = useQuery({
     queryKey: ['blog', slug],
     queryFn: async () => {
-      let foundPost;
-      try {
-        const { data } = await api.get(`/blogs/${slug}`, { timeout: 3000 });
-        foundPost = data;
-      } catch (error) {
-        foundPost = localBlogs.find(b => b.slug === slug);
-      }
+      const { data } = await api.get(`/blogs/${slug}`, { timeout: 10000 });
+      const foundPost = data.data;
       if (!foundPost) throw new Error("Not found");
-      
-      if (foundPost.slug === 'dragon-reiki-healing-awaken-ancient-power') {
-        foundPost.image = "/images/dragon_reiki_healing.png";
-      } else if (foundPost.slug === 'what-is-dragon-reiki') {
-        foundPost.image = "/images/dragon_reiki_guide.png";
-      }
       return foundPost;
     },
     staleTime: 5 * 60 * 1000,

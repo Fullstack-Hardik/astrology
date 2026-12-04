@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { blogs as localBlogs } from "@/data/blogs";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, ChevronDown, Clock3, Globe2, HeartHandshake, ShieldCheck, Sparkles, Star, Loader2 } from "lucide-react";
@@ -61,24 +60,11 @@ const Index = () => {
     staleTime: 60 * 1000
   });
 
-  const { data: latestBlogs = localBlogs, isLoading: blogsLoading } = useQuery({
+  const { data: latestBlogs = [], isLoading: blogsLoading } = useQuery({
     queryKey: ['latest-blogs'],
     queryFn: async () => {
-      try {
-        const { data } = await api.get('/blogs', { timeout: 3000 });
-        const blogsToUse = data.length > 0 ? data : localBlogs;
-        return blogsToUse.map(b => {
-          if (b.slug === 'dragon-reiki-healing-awaken-ancient-power') {
-            return { ...b, image: "/images/dragon_reiki_healing.png" };
-          }
-          if (b.slug === 'what-is-dragon-reiki') {
-            return { ...b, image: "/images/dragon_reiki_guide.png" };
-          }
-          return b;
-        });
-      } catch (error) {
-        return localBlogs;
-      }
+      const { data } = await api.get('/blogs', { params: { limit: 3, showOnHomepage: true }, timeout: 10000 });
+      return data.data || [];
     },
     staleTime: 5 * 60 * 1000,
   });
@@ -105,7 +91,7 @@ const Index = () => {
         
         <video 
           className="absolute inset-0 h-full w-full object-cover contrast-125 saturate-110 brightness-110 filter z-10 transition-opacity duration-1000" 
-          autoPlay muted loop playsInline preload="auto"
+          autoPlay muted loop playsInline preload="metadata"
           aria-label="Nattasha Sharrma welcoming you to Divine Wheel Of Fortune"
           onLoadedData={(e) => {
             (e.target as HTMLVideoElement).style.opacity = '1';
